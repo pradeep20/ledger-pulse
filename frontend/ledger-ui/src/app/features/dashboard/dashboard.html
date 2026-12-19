@@ -1,0 +1,149 @@
+<header class="bg-[#101d34] text-white">
+  <div class="wrap flex flex-wrap items-center justify-between gap-4 py-5">
+    <div class="flex items-center gap-3">
+      <svg class="size-9 rounded-xl bg-teal-300 p-1 text-slate-950" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M1 12h5l3-9 5 18 3-9h6"/>
+      </svg>
+      <h1 class="text-xl font-bold tracking-tight">Ledger Pulse</h1>
+      <span class="badge" [class.online]="store.connected()" role="status">
+        <i></i>{{ store.connected() ? 'Connected' : 'Reconnecting' }}
+      </span>
+    </div>
+    <fieldset class="flex flex-wrap gap-2" [disabled]="!!pending() || !store.connected() || store.running() === null">
+      <button class="control bg-teal-300 text-slate-950 enabled:hover:bg-teal-200"
+        [disabled]="store.running()" (click)="control('start')">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8Z"/></svg>Start Traffic
+      </button>
+      <button class="control border border-slate-500 enabled:hover:bg-slate-700"
+        [disabled]="!store.running()" (click)="control('stop')">
+        <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg>Stop
+      </button>
+      <button class="control border border-orange-300/40 bg-orange-400/10 text-orange-200 enabled:hover:bg-orange-400/20"
+        (click)="control('chaos')">
+        <svg viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></svg>
+        {{ pending() === 'chaos' ? 'Running…' : 'Trigger Chaos' }}
+      </button>
+    </fieldset>
+  </div>
+</header>
+
+<main class="wrap tabular-nums py-6">
+  @if (error() || store.syncError() || store.balanceError()) {
+    <p role="alert" class="mb-4 rounded-lg bg-red-100 p-3 text-red-900">{{ error() || 'Unable to refresh ledger data. Retrying…' }}</p>
+  }
+  @if (notice()) {
+    <div role="status" class="mb-4 flex justify-between gap-3 rounded-lg bg-teal-100 p-3 text-sm text-teal-950">
+      {{ notice() }} <button (click)="notice.set('')" aria-label="Dismiss result">✕</button>
+    </div>
+  }
+  <section aria-label="Live metrics" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    @for (card of cards(); track card.key) {
+      <article class="panel relative overflow-hidden p-4 sm:p-5" [style.--accent]="card.color">
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-600 sm:text-sm">
+          <svg class="accent size-5 shrink-0" viewBox="0 0 24 24"><path [attr.d]="card.icon"/></svg>{{ card.label }}
+        </div>
+        <div class="mt-3 flex flex-wrap items-end justify-between gap-2">
+          <strong class="break-all text-xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-9">
+            @if (card.value === undefined) { — }
+            @else if (card.key === 'totalVolume') { {{ card.value | currency:'USD':'symbol':'1.2-4' }} }
+            @else { {{ card.value | number }} }
+          </strong>
+          @if (store.history().length > 1) {
+            <svg class="accent h-8 w-20" viewBox="0 0 100 30" aria-hidden="true">
+              <polygon [attr.points]="'0,30 ' + card.points + ' 100,30'" fill="currentColor" opacity=".09" stroke="none"/>
+              <polyline [attr.points]="card.points"/>
+            </svg>
+          }
+        </div>
+      </article>
+    }
+  </section>
+
+  <section class="my-6">
+    <div class="mb-3 flex items-center justify-between">
+      <h2>Account balances</h2>
+      <span class="text-xs font-medium text-slate-500">USD</span>
+    </div>
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      @for (account of store.accounts(); track account.id) {
+        <article class="panel p-4">
+          <div class="flex items-center gap-2 text-xs font-medium text-slate-600">
+            <svg class="size-5 shrink-0 text-slate-500" viewBox="0 0 24 24">
+              <path [attr.d]="icons[account.name] || 'M3 5h18v14H3ZM3 10h18'"/>
+            </svg>{{ account.name }}
+          </div>
+          <p class="mt-2 break-all text-lg font-semibold tracking-tight">{{ account.balance | currency:'USD':'symbol':'1.2-4' }}</p>
+        </article>
+      } @empty {
+        <p class="panel col-span-full p-6 text-sm text-slate-500">Waiting for account balances…</p>
+      }
+    </div>
+  </section>
+
+  <div class="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]">
+    <section class="panel min-w-0 overflow-hidden">
+      <div class="heading">
+        <h2>Live ledger stream</h2>
+        <span class="flex items-center gap-2 text-xs font-medium text-slate-500">
+          <i [class.active]="store.running() && store.connected()"></i>
+          {{ !store.connected() ? 'Offline' : store.running() ? 'Traffic running' : 'Traffic paused' }}
+        </span>
+      </div>
+      <div class="feed" tabindex="0" aria-label="Latest 50 transactions">
+        <table class="w-full text-left text-xs">
+          <thead><tr><th>Time</th><th>Idempotency key</th><th>Debit → Credit</th><th class="text-right">Amount</th><th>Status</th></tr></thead>
+          <tbody>
+            @for (tx of store.transactions(); track tx.id) {
+              <tr>
+                <td class="text-slate-500">{{ tx.createdAt | date:'HH:mm:ss' }}</td>
+                <td><span class="block max-w-28 truncate font-mono text-slate-600" [title]="tx.idempotencyKey">{{ tx.idempotencyKey }}</span></td>
+                <td class="font-medium">
+                  {{ store.names().get(tx.debitAccountId) || tx.debitAccountId }}
+                  <span class="mx-1 text-slate-400">→</span>
+                  {{ store.names().get(tx.creditAccountId) || tx.creditAccountId }}
+                </td>
+                <td class="text-right font-semibold">{{ tx.amount | currency:'USD':'symbol':'1.2-4' }}</td>
+                <td><span class="rounded-md bg-emerald-50 px-2 py-1 font-medium text-emerald-800">Posted</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (!store.transactions().length) {
+          <div class="empty">
+            <svg viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>
+            <strong>Waiting for transfers</strong>
+            <p>Start traffic to see entries as they post.</p>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="panel overflow-hidden">
+      <div class="heading">
+        <h2>Reconciliation alerts</h2>
+        <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+          {{ store.metrics()?.openDiscrepancyCount ?? store.activeAlerts().length }} open
+        </span>
+      </div>
+      <div class="feed space-y-3 p-4">
+        @for (alert of store.activeAlerts(); track alert.id) {
+          <article class="alert" [attr.data-type]="alert.type">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="accent flex items-center gap-2 text-sm font-semibold"><i></i>{{ labels[alert.type] }}</h3>
+              <time class="text-xs text-slate-500">{{ alert.createdAt | date:'HH:mm:ss' }}</time>
+            </div>
+            <p class="my-2 text-xs leading-5 text-slate-700">{{ alert.message }}</p>
+            <button class="accent rounded-md border border-current/25 bg-white px-3 py-1 text-xs font-semibold hover:underline"
+              [disabled]="resolving().includes(alert.id)" (click)="resolve(alert.id)">Resolve</button>
+          </article>
+        } @empty {
+          <div class="empty">
+            <svg class="text-teal-600" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+            <strong>{{ !store.connected() || store.running() === null ? 'Waiting for alerts' : 'No open alerts in this feed' }}</strong>
+            <p>Showing the latest 50 reconciliation events.</p>
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+</main>

@@ -1,0 +1,38 @@
+.wrap { width: min(1540px, 94%); margin-inline: auto; }
+svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.control, .badge { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; }
+.control { padding: .65rem 1rem; border-radius: .55rem; font-size: .85rem; }
+.control svg { width: 1rem; height: 1rem; }
+.badge { background: #ffbd491a; color: #ffd388; padding: .32rem .65rem; border-radius: 2rem; font-size: .74rem; }
+.online { background: #18dca31a; color: #63f4ce; }
+i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.active { color: #00aa80; }
+.panel { background: white; border: 1px solid #dfe5ed; border-radius: 14px; box-shadow: 0 2px 4px #20325605; }
+.heading { display: flex; align-items: center; justify-content: space-between; padding: 0 1.15rem; min-height: 60px; border-bottom: 1px solid #e6ebf1; }
+h2 { font-size: 1.05rem; letter-spacing: -.025em; font-weight: 650; }
+.feed { height: clamp(340px, 47vh, 660px); overflow: auto; overflow-anchor: none; scrollbar-width: thin; }
+th, td { white-space: nowrap; padding: .95rem .7rem; border-bottom: 1px solid #edf0f5; }
+th { position: sticky; top: 0; background: #f8fafc; color: #59677b; font-weight: 600; padding-block: .7rem; }
+tr > :first-child { padding-left: 1.15rem; }
+tr > :last-child { padding-right: 1.15rem; }
+tr:hover { background: #f8fbff; }
+.empty { text-align: center; color: #64748b; padding: 5rem 1rem; font-size: .84rem; }
+.empty strong { display: block; color: #334155; margin-bottom: .25rem; font-size: .95rem; }
+.empty svg { width: 40px; margin: 0 auto 1rem; stroke-width: 1.4; }
+.accent { color: var(--accent); }
+.alert { padding: .9rem; border-radius: .6rem; overflow-wrap: anywhere;
+  background: color-mix(in srgb, var(--accent) 5%, white);
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, white);
+  border-left: 3px solid var(--accent);
+}
+[data-type="AmountMismatch"] { --accent: #ad5203; }
+[data-type="MissingLedgerEntry"] { --accent: #c12549; }
+[data-type="DuplicateSettlement"] { --accent: #7041b9; }
+[data-type="BlockedRaceCondition"] { --accent: #205bc3; }
+@media (max-width: 560px) {
+  .control { padding: .55rem .55rem; font-size: .75rem; gap: .25rem; }
+  .control svg { width: .8rem; }
+  .heading { padding-inline: .75rem; }
+  h2 { font-size: .94rem; }
+  .badge { font-size: .68rem; }
+}
